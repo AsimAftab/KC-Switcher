@@ -1,0 +1,39 @@
+{
+  "name": "kc-switcher",
+  "version": "0.1.0",
+  "description": "Cross-platform CLI to switch Claude Code between the Claude subscription and a local Anthropic-compatible Kiro gateway, with safe backup/restore.",
+  "keywords": [
+    "claude",
+    "anthropic",
+    "kiro",
+    "gateway",
+    "cli",
+    "provider",
+    "switcher"
+  ],
+  "license": "MIT",
+  "author": "Asim Aftab",
+  "homepage": "https://github.com/AsimAftab/KC-Switcher#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AsimAftab/KC-Switcher.git"
+  },
+  "bugs": {
+    "url": "https://github.com/AsimAftab/KC-Switcher/issues"
+  },
+  "type": "commonjs",
+  "bin": {
+    "kc-switcher": "bin/kc-switcher.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=16.7"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

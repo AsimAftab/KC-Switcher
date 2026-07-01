@@ -1,155 +1,95 @@
-# claude-provider-switch
+# KC-Switcher
 
-`claude-provider-switch` is a cross-platform CLI utility for switching Claude Code between:
+**KC-Switcher** is a cross-platform CLI for instantly switching Claude Code between the normal **Claude subscription** and a local **Kiro gateway** — with safe, automatic backup and restore of your Claude configuration.
 
-- **Claude Subscription**: the normal Claude Code login/subscription flow.
-- **Kiro Gateway**: a local Anthropic-compatible gateway at `http://127.0.0.1:9000`.
+Run it with **npx**, no install required:
 
-The tool does not assume Claude Code's private configuration format. It dynamically discovers likely Claude configuration and authentication files, creates timestamped backups with manifests, and restores from those backups when switching back.
-
-## Project Structure
-
-```text
-claude-provider-switch/
-  pyproject.toml
-  README.md
-  src/claude_provider_switch/
-    backup.py          # timestamped backup and restore logic
-    cli.py             # argparse command interface
-    config.py          # Claude config discovery and app state paths
-    env.py             # user environment variable management
-    gateway.py         # Kiro gateway health checks
-    logging_utils.py   # colored logging setup
-    process.py         # Claude Code process detection
-    providers.py       # switching orchestration
-  tests/
-    test_backup_restore.py
-    test_config_discovery.py
-    test_switching.py
+```bash
+npx kc-switcher use kiro      # switch Claude Code to the local Kiro gateway
+npx kc-switcher use claude    # restore your normal Claude subscription
 ```
 
-## Installation
+## How it works
 
-From this repository:
+The tool does not assume Claude Code's private configuration format. It:
 
-```powershell
-python -m pip install -e .
+1. Discovers likely Claude config/auth locations (`~/.claude`, `~/.claude.json`, `%APPDATA%\Claude`, …).
+2. Captures them once in a timestamped **`original`** backup before making any change.
+3. Sets or clears the `ANTHROPIC_BASE_URL` / `ANTHROPIC_API_KEY` user environment variables.
+4. Restores the original backup when you switch back to `claude`.
+
+Environment-variable changes apply to **newly started** processes — restart Claude Code after switching.
+
+## Commands
+
+```bash
+npx kc-switcher use <kiro|claude>   # switch active provider
+npx kc-switcher status              # show current provider + config status
+npx kc-switcher list                # list supported and planned providers
+npx kc-switcher doctor              # environment / gateway diagnostics
+npx kc-switcher backup              # create a manual backup
+npx kc-switcher restore             # restore the most recent backup
+npx kc-switcher version             # print version
 ```
 
-Then verify:
+### Global flags
 
-```powershell
-claude-provider-switch status
+| Flag | Effect |
+| --- | --- |
+| `--dry-run` | Show what would change without writing anything |
+| `--verbose` | Enable debug logging |
+| `--no-color` | Disable colored output |
+| `--yes`, `-y` | Assume yes for confirmation prompts |
+
+Examples:
+
+```bash
+npx kc-switcher --dry-run use kiro
+npx kc-switcher --yes restore
+npx kc-switcher --verbose status
 ```
 
-On Windows, persistent user environment variables are written to the current user's environment registry key. New terminals and newly started Claude Code processes will see the changes. Already-running shells cannot have their environment changed by a child process.
+## What changes
 
-## Usage
+**`use kiro`**
 
-Switch to Kiro:
+- Verifies `http://127.0.0.1:9000` is reachable (aborts with no changes if not).
+- Creates the `original` backup if one does not already exist.
+- Sets `ANTHROPIC_BASE_URL=http://127.0.0.1:9000` and `ANTHROPIC_API_KEY=anything`.
+- Records the active provider as `kiro`.
 
-```powershell
-claude-provider-switch use kiro
-```
+**`use claude`**
 
-Switch back to Claude subscription:
+- Creates a `pre-restore` safety backup of the current state.
+- Restores the `original` Claude configuration backup.
+- Removes `ANTHROPIC_BASE_URL` and `ANTHROPIC_API_KEY`.
+- Records the active provider as `claude`.
 
-```powershell
-claude-provider-switch use claude
-```
+## Backup location
 
-Show status:
+Backups live outside Claude's own config directory:
 
-```powershell
-claude-provider-switch status
-```
-
-Create a manual backup:
-
-```powershell
-claude-provider-switch backup
-```
-
-Restore the most recent backup:
-
-```powershell
-claude-provider-switch restore
-```
-
-Dry run:
-
-```powershell
-claude-provider-switch --dry-run use kiro
-claude-provider-switch --dry-run restore
-```
-
-Verbose logging:
-
-```powershell
-claude-provider-switch --verbose status
-```
-
-Skip confirmation prompts:
-
-```powershell
-claude-provider-switch --yes restore
-```
-
-## What Changes
-
-`use kiro`:
-
-- Verifies `http://127.0.0.1:9000` is reachable.
-- Creates an original backup if one does not already exist.
-- Sets:
-  - `ANTHROPIC_BASE_URL=http://127.0.0.1:9000`
-  - `ANTHROPIC_API_KEY=anything`
-- Records active provider state as `kiro`.
-
-`use claude`:
-
-- Creates a safety backup of the current state.
-- Restores the original Claude configuration backup.
-- Removes:
-  - `ANTHROPIC_BASE_URL`
-  - `ANTHROPIC_API_KEY`
-- Records active provider state as `claude`.
-
-## Backup Location
-
-Backups are stored outside Claude's own config directory:
-
-- Windows: `%APPDATA%\claude-provider-switch\backups`
-- Linux/macOS: `~/.config/claude-provider-switch/backups`
+- Windows: `%APPDATA%\kc-switcher\backups`
+- Linux/macOS: `~/.config/kc-switcher/backups`
 
 Each backup contains a `manifest.json` describing every discovered path, whether it existed, and where it was captured.
 
-## Claude Configuration Discovery
+## Platform notes
 
-The tool scans common locations without requiring them to exist:
+- **Windows**: persistent user environment variables are written to `HKCU\Environment` and a `WM_SETTINGCHANGE` broadcast tells new processes to reload them.
+- **macOS / Linux**: the switch updates the current process and prints the `export`/removal you should add to your shell profile — persistent writes are not automated.
 
-- `~/.claude`
-- `~/.claude.json`
-- `~/.config/claude`
-- `%APPDATA%\Claude`
-- `%APPDATA%\claude`
-- `%LOCALAPPDATA%\Claude`
-- `%LOCALAPPDATA%\claude`
+## Local development
 
-It also includes Claude-related files under those directories when present. Missing files are recorded gracefully in the backup manifest.
+Requires Node.js **>= 16.7** (for `fs.cpSync`). No runtime dependencies.
 
-## Tests
-
-Run:
-
-```powershell
-python -m pytest
+```bash
+npm test           # run the node:test suite
+node bin/kc-switcher.js status   # run the CLI from source
 ```
 
-The unit tests use temporary home/config directories and do not touch your real Claude configuration.
+Tests use isolated temp home/config directories and never touch your real Claude configuration or the registry.
 
-## Notes
+## Extending
 
-- The tool preserves data before destructive restore operations by creating a safety backup.
-- Environment-variable changes affect new processes, not already-running Claude Code sessions.
-- Gateway switching is intentionally provider-based, so additional providers such as OpenRouter, LiteLLM, or local proxies can be added by implementing another provider profile.
+Providers are defined as profiles in `src/providers.js`. `kiro` and `claude` are implemented today; additional gateways (Anthropic API, OpenRouter, LiteLLM, Azure OpenAI, Ollama, LM Studio, OpenAI-compatible endpoints) are registered as **planned** and surface in `kc-switcher list`. Add a new provider by registering another profile rather than special-casing the CLI.
