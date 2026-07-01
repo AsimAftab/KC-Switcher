@@ -2,12 +2,23 @@
 
 **KC-Switcher** is a cross-platform CLI for instantly switching Claude Code between the normal **Claude subscription** and a local **Kiro gateway** — with safe, automatic backup and restore of your Claude configuration.
 
+Published on npm: **https://www.npmjs.com/package/kc-switcher**
+
 Run it with **npx**, no install required:
 
 ```bash
 npx kc-switcher use kiro      # switch Claude Code to the local Kiro gateway
 npx kc-switcher use claude    # restore your normal Claude subscription
 ```
+
+Or install it globally so the bare `kc-switcher` command works anywhere:
+
+```bash
+npm install -g kc-switcher
+kc-switcher use kiro
+```
+
+> Note: the bare `kc-switcher` command only exists after a global install. Without it, always prefix calls with `npx`.
 
 ## How it works
 
@@ -89,6 +100,22 @@ node bin/kc-switcher.js status   # run the CLI from source
 ```
 
 Tests use isolated temp home/config directories and never touch your real Claude configuration or the registry.
+
+## Publishing a new release
+
+npm versions are **immutable** — you cannot re-publish the same version, so always bump first.
+
+```bash
+npm test                 # make sure the suite passes
+npm version patch        # 0.1.0 -> 0.1.1 (use minor/major as appropriate); commits + git-tags
+git push --follow-tags   # push commit and the vX.Y.Z tag to GitHub
+npm publish              # publish to npm (already public; no flag needed)
+```
+
+Authentication: `npm login --auth-type=legacy` (the browser flow can fail with a
+`{"message":"Not Found"}` error), or drop an automation token into your **user**
+`~/.npmrc` as `//registry.npmjs.org/:_authToken=npm_xxx`. That token is a secret —
+it lives in the home directory, never in this repo (`.npmrc` is gitignored).
 
 ## Extending
 

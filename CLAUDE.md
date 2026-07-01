@@ -36,6 +36,19 @@ Key invariants when editing:
 - The switch functions (`switchToKiro`/`switchToClaude`) take injected dependencies via an options object (`paths`, `envManager`, `isReachable`, `processesRunning`, `confirm`) — this is how tests substitute fakes. Preserve that seam instead of calling module singletons directly.
 - To add a provider, register a profile in `PROVIDERS` (or `PLANNED_PROVIDERS`) in `src/providers.js`; the CLI and env logic are provider-agnostic by design.
 
+## Publishing / releases
+
+This is a published npm package (https://www.npmjs.com/package/kc-switcher), owned by npm user `asimaftab`; GitHub remote is `AsimAftab/KC-Switcher`. npm versions are immutable — never re-publish the same version. Release flow:
+
+```bash
+npm test
+npm version patch          # or minor/major — commits + creates vX.Y.Z tag
+git push --follow-tags
+npm publish                # already public
+```
+
+`npm publish` only ships what the `files` field allows (`bin`, `src`, `README.md`) plus `package.json`/`LICENSE`; verify with `npm pack --dry-run`. Auth lives in the user's `~/.npmrc` (`_authToken`), which is gitignored — never commit it. If `npm login` returns `{"message":"Not Found"}`, use `npm login --auth-type=legacy` (the web flow is the culprit).
+
 ## Testing notes
 
 Tests use `node:test` + `node:assert`. `tests/helpers.js` provides `isolatedEnv()` (redirects `HOME`/`USERPROFILE`/`APPDATA`/`LOCALAPPDATA`/`XDG_CONFIG_HOME` to a fresh temp dir and returns an `appPaths`-shaped object) and `FakeEnv` (in-memory `EnvironmentManager`). Real Claude config and the real registry are never touched. Follow this pattern — dependency injection via options + `isolatedEnv` — rather than mocking module internals; always call `env.restore()` in a `finally`.
